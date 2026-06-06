@@ -1,0 +1,712 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOEFL Listening</title>
+<style>
+  :root { --green:#0b5d57; --green2:#0f7770; --line:#cfd9d7; --bg:#f2f5f4; --text:#172324; --muted:#647174; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; overflow:hidden; background:var(--bg); color:var(--text); font-family:Arial, "Malgun Gothic", sans-serif; }
+  .topbar { height:64px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; background:#073f3c; color:#fff; }
+  .brand { font-size:18px; font-weight:800; line-height:1.2; }
+  .teacher { font-size:13px; font-weight:700; margin-top:4px; opacity:.92; }
+  .nextTop, .nextBottom, .startBtn { min-width:88px; height:38px; border:1px solid #9aa9a7; border-radius:3px; background:linear-gradient(#fff,#e5eaea); color:#103b39; font-weight:900; font-size:14px; cursor:pointer; }
+  .nextTop:hover, .nextBottom:hover, .startBtn:hover { background:#eef8f7; }
+  .screen { display:none; height:calc(100vh - 64px); background:#e9efee; padding:0; overflow:hidden; }
+  .screen.active { display:grid; grid-template-rows:auto 1fr auto; }
+  #testScreen.active { grid-template-rows:auto auto 1fr auto; }
+  .meta { height:46px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; background:#fff; border-bottom:1px solid var(--line); font-weight:800; color:var(--green); }
+  .timer { min-width:190px; display:flex; justify-content:flex-end; align-items:center; gap:18px; color:#111; font-family:"Courier New", monospace; font-weight:800; }
+  .hideTime { color:var(--green); font-family:Arial, "Malgun Gothic", sans-serif; cursor:pointer; }
+  .homeWrap { width:min(920px,calc(100% - 36px)); margin:auto; display:grid; place-items:center; }
+  .homeWrap h1 { margin:0 0 16px; font-size:30px; color:#13283f; }
+  .homeWrap p { color:var(--muted); font-size:18px; margin-bottom:34px; }
+  .homeModules { width:min(1060px,100%); display:grid; grid-template-columns:repeat(2,minmax(260px,1fr)); gap:22px; }
+  .moduleCard { width:min(520px,100%); background:#fff; border:1px solid var(--line); border-radius:3px; box-shadow:0 8px 20px rgba(0,0,0,.08); padding:42px; text-align:center; }
+  .moduleCard h2 { margin:0 0 10px; font-size:30px; color:var(--green); }
+  .moduleCard .count { color:var(--muted); margin-bottom:28px; font-size:17px; }
+  .contentTitle { text-align:center; font-family:Georgia, "Times New Roman", serif; font-size:25px; font-weight:800; margin:16px 0 8px; color:#1e3032; }
+  .questionLayout { width:min(920px,calc(100% - 36px)); max-height:calc(100vh - 196px); overflow:auto; margin:0 auto; align-self:center; transform:translateY(-16px); background:#fff; border:1px solid var(--line); border-radius:3px; box-shadow:0 8px 20px rgba(0,0,0,.08); padding:28px; display:grid; grid-template-columns:42% 58%; gap:28px; align-items:center; }
+  .questionLayout.listenOnly { grid-template-columns:1fr; place-items:center; text-align:center; }
+  .questionLayout.listenOnly .questionPanel { display:none; }
+  .questionLayout.questionOnly { grid-template-columns:1fr; }
+  .questionLayout.questionOnly .questionPanel { width:min(720px,100%); margin:0 auto; padding-top:0; }
+  .audioPanel { display:flex; justify-content:center; align-items:center; padding:0; }
+  .audioBox { width:min(520px,100%); display:grid; place-items:center; gap:18px; text-align:center; border:2px solid var(--green2); border-radius:5px; padding:14px; background:#f8fbfb; }
+  .questionLayout.listenOnly .audioBox { border:0; background:#fff; padding:18px 0 4px; }
+  .questionLayout.listenOnly .audioBox:before { content:"Listen"; width:126px; height:126px; border-radius:50%; display:grid; place-items:center; background:#e7f2f1; color:var(--green); font-size:22px; font-weight:900; margin-bottom:2px; }
+  audio { width:min(520px,100%); height:38px; display:block; }
+  .questionPanel { padding-top:0; }
+  .prompt { font-family:Georgia, "Times New Roman", serif; font-size:23px; line-height:1.35; font-weight:800; margin:0 0 18px; color:#111; }
+  .choices { display:grid; gap:10px; font-family:Georgia, "Times New Roman", serif; font-size:18px; }
+  .choice { display:grid; grid-template-columns:34px 1fr; align-items:center; gap:10px; min-height:46px; padding:10px 14px; border:1px solid #b9c6c4; border-radius:2px; background:#fff; text-align:left; cursor:pointer; line-height:1.3; }
+  .choice:hover { border-color:var(--green2); background:#e8f5f4; }
+  .choice input { appearance:none; width:26px; height:26px; margin:0; border:1px solid var(--green2); border-radius:50%; background:#fff; }
+  .choice input:checked { background:radial-gradient(circle at center,var(--green2) 0 42%,#fff 45% 100%); }
+  .choice:has(input:checked) { border-color:var(--green2); background:#e8f5f4; }
+  .bottomNav { height:62px; display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:0 20px; background:#fff; border-top:1px solid var(--line); }
+  .nextBottom { border-color:#064f4b; background:linear-gradient(#13877f,#0b625d); color:#fff; }
+  .reviewWrap { width:min(920px,calc(100% - 36px)); max-height:calc(100vh - 128px); overflow:auto; margin:18px auto; background:#fff; border:1px solid var(--line); border-radius:3px; box-shadow:0 8px 20px rgba(0,0,0,.08); padding:30px; }
+  .reviewWrap h2 { text-align:center; font-family:Georgia, "Times New Roman", serif; font-size:28px; margin:0 0 12px; }
+  .reviewNote { text-align:center; color:var(--muted); margin-bottom:24px; }
+  .reviewList { border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .reviewRow { display:grid; grid-template-columns:70px 1fr 170px 220px 88px; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); align-items:center; background:#fff; }
+  .reviewRow:last-child { border-bottom:0; }
+  .picked { color:var(--green); font-weight:800; }
+  .correctAnswer { color:#183b59; font-weight:800; }
+  .result { font-weight:900; text-align:center; }
+  .reviewRow.correct .result { color:#117a4d; }
+  .reviewRow.wrong .result { color:#b42318; }
+  @media (max-width:900px) {
+    body { overflow:auto; }
+    .screen { min-height:calc(100vh - 64px); height:auto; overflow:visible; }
+    .screen.active { display:block; }
+    .questionLayout { grid-template-columns:1fr; max-height:none; gap:26px; transform:none; margin:0 auto 18px; }
+    .contentTitle { margin:20px 12px 16px; font-size:22px; }
+    .meta { height:auto; min-height:46px; gap:12px; align-items:flex-start; padding:12px 16px; }
+    .prompt, .choices { font-size:20px; }
+    .reviewRow { grid-template-columns:1fr; }
+    .homeModules { grid-template-columns:1fr; }
+    .bottomNav { position:sticky; bottom:0; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">TOEFL Listening</div>
+      <div class="teacher">동성로YBM 스마트토플 김은지 강사</div>
+    </div>
+    <button class="nextTop" id="topNext">Next</button>
+  </header>
+
+  <section id="homeScreen" class="screen active">
+    <div class="homeWrap">
+      <div class="homeModules">
+        <div class="moduleCard">
+          <h2>Module 1</h2>
+          <div class="count">18 Questions</div>
+          <button class="startBtn" data-module="1">Start</button>
+        </div>
+        <div class="moduleCard">
+          <h2>Module 2</h2>
+          <div class="count">16 Questions</div>
+          <button class="startBtn" data-module="2">Start</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="testScreen" class="screen">
+    <div class="meta">
+      <div>Listening&nbsp;&nbsp;|&nbsp;&nbsp;<span id="qMeta">Question 1 of 18</span></div>
+      <div class="timer"><span id="timerText">00:00:20</span><span class="hideTime" id="hideTime">Hide Time</span></div>
+    </div>
+    <h1 class="contentTitle" id="contentTitle">Choose the best response</h1>
+    <main class="questionLayout">
+      <div class="audioPanel">
+        <div class="audioBox"><audio id="audio" controls preload="metadata"></audio></div>
+      </div>
+      <div class="questionPanel">
+        <h2 class="prompt" id="prompt"></h2>
+        <div class="choices" id="choices"></div>
+      </div>
+    </main>
+    <div class="bottomNav"><button class="nextBottom" id="bottomNext">Next</button></div>
+  </section>
+
+  <section id="reviewScreen" class="screen">
+    <div class="reviewWrap">
+      <h2>정답 확인</h2>
+      <p class="reviewNote">선택한 답안과 정답을 함께 확인할 수 있습니다.</p>
+      <div class="reviewList" id="reviewList"></div>
+    </div>
+  </section>
+
+<script>
+const module1Questions = [
+  {
+    "audio": "module1-audio/모듈1_1.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "The lighter one is over there.",
+      "There's a switch on the back wall.",
+      "The side door is open.",
+      "I prefer to work at home."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1_2.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Let's try to get there early.",
+      "What's a better day for you?",
+      "It's not on my schedule either.",
+      "I was in a meeting last night."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-3.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "I can hold that for you.",
+      "Stage lighting is usually very hot.",
+      "My roommate is a talented basketball player.",
+      "Do you know who the judges will be?"
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-4.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Don't worry about it--I'll get him.",
+      "He said he prefers the window seat.",
+      "The station now has a snack shop.",
+      "There's road construction near the entrance."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-5.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Yes, it is.",
+      "No, shopping takes time.",
+      "It's next to the store.",
+      "I'd rather not."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-6.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "They are in the blue folder.",
+      "Who can identify them?",
+      "Both can be done.",
+      "Yes, I would."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-7.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "No, it's tonight.",
+      "No, I can't wait.",
+      "Yes, I would.",
+      "Yes, that's fine."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-8.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "So am I.",
+      "It takes a while.",
+      "I didn't mean it.",
+      "Well, I understand."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Conv.1.mp3",
+    "title": "Listen to a conversation",
+    "prompt": "What problem is the man experiencing with his laptop?",
+    "choices": [
+      "It has a cracked screen.",
+      "It won't turn on.",
+      "It keeps freezing and shutting down.",
+      "It is running slowly."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Conv.1.mp3",
+    "title": "Listen to a conversation",
+    "prompt": "What will the man most likely do next?",
+    "choices": [
+      "Buy a new laptop",
+      "Run another virus scan",
+      "Take his laptop to a repair shop",
+      "Restart his laptop"
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Conv.2.mp3",
+    "title": "Listen to a conversation",
+    "prompt": "What is the man's problem?",
+    "choices": [
+      "He has nothing to eat for lunch.",
+      "He is unable to attend a meeting.",
+      "He forgot about an obligation at work.",
+      "He needs more resources to finish a project."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Conv.2.mp3",
+    "title": "Listen to a conversation",
+    "prompt": "What does the woman imply when she says, \"I stocked up yesterday\"?",
+    "choices": [
+      "She does not plan to go to work tomorrow.",
+      "She will provide the man with drinks for his meeting.",
+      "The supermarket has plenty of drinks available.",
+      "The man will not need extra time to finish his project."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Ann.1.mp3",
+    "title": "Listen to an announcement",
+    "prompt": "Why does the speaker mention family?",
+    "choices": [
+      "It is the topic of the story they are reading.",
+      "It was discussed at last month's meeting.",
+      "It is a contest theme.",
+      "Families are invited to the next meeting."
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Ann.1.mp3",
+    "title": "Listen to an announcement",
+    "prompt": "What does the speaker encourage the participants to do?",
+    "choices": [
+      "Observe the guidelines",
+      "Read last month's submissions",
+      "Prepare for a presentation",
+      "Join the club's mailing list"
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "What is the main topic of the talk?",
+    "choices": [
+      "How gravity affects stars",
+      "Material in the universe that cannot be directly seen",
+      "The distribution of stars in galaxies",
+      "The formation of the universe"
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "According to the speaker, how do scientists infer the existence of dark matter?",
+    "choices": [
+      "From the temperature of visible matter",
+      "From the amount of light in the universe",
+      "From the number of stars in galaxies",
+      "From the speed of stars' movement"
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "Why does the speaker mention computer simulations?",
+    "choices": [
+      "To support the claim that dark matter plays an important role in the universe",
+      "To describe how the gravitational forces acting on stars were calculated",
+      "To highlight the anomalies in basic physics",
+      "To explain how the speeds of stars were measured"
+    ]
+  },
+  {
+    "audio": "module1-audio/모듈1-Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "What will the speaker most likely discuss next?",
+    "choices": [
+      "Measurements of dark matter in galaxies",
+      "Ideas about dark matter's composition",
+      "The anomalies in galaxy rotation caused by dark matter",
+      "The distribution of dark matter in the universe"
+    ]
+  }
+];
+
+const module2Questions = [
+  {
+    "audio": "module2-audio/모듈2_1.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "I do.",
+      "I'm not sure.",
+      "A few unexpected delays.",
+      "It stays on track."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_2.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Two days ago.",
+      "Meeting attendees.",
+      "Actually, it was rescheduled.",
+      "How about another time?"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_3.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Let me know what you think.",
+      "You're very kind.",
+      "What exactly do you need help with?",
+      "It doesn't matter."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_4.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "That's unfortunate.",
+      "Sure, I can.",
+      "I think you have it.",
+      "No, it's planned."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_5.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Either is fine by me.",
+      "Happy to help.",
+      "That's what I'll do.",
+      "I'm available."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_6.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "In the party room.",
+      "At 1 p.m.",
+      "It's crowded.",
+      "Event coordinators."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_7.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "The marketing team is.",
+      "It's tonight.",
+      "I can't help it.",
+      "It's good for two days."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_8.mp3",
+    "title": "Choose the best response",
+    "prompt": "",
+    "choices": [
+      "Maybe it is.",
+      "Why not this weekend instead?",
+      "Have you checked the weather?",
+      "Are you busy?"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Conv1..mp3",
+    "title": "Listen to a conversation",
+    "prompt": "What was the woman not aware of?",
+    "choices": [
+      "The library's new location",
+      "The library's borrowing policy",
+      "The library's holiday schedule",
+      "The library's hours of operation"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Conv1..mp3",
+    "title": "Listen to a conversation",
+    "prompt": "What will the woman probably do next?",
+    "choices": [
+      "Return books to the library",
+      "Make a phone call to the library",
+      "Pay a fine for returning books late",
+      "Borrow a new book from the library"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Ann..mp3",
+    "title": "Listen to an announcement",
+    "prompt": "What is the main topic of the announcement?",
+    "choices": [
+      "A new university event",
+      "A lecture on local charities",
+      "A change in venue",
+      "An upcoming fundraiser"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Ann..mp3",
+    "title": "Listen to an announcement",
+    "prompt": "What does the speaker hope the listeners will do?",
+    "choices": [
+      "Attend an event",
+      "Prepare for a lecture",
+      "Donate online",
+      "Volunteer at an event"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "What is the talk mainly about?",
+    "choices": [
+      "Ways in which humans use natural materials in clothing and architecture",
+      "Hiding strategies of different animals",
+      "New methods of using renewable energy",
+      "Examples of how humans imitate nature for practical purposes"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "Why does the speaker mention a dog?",
+    "choices": [
+      "To illustrate how an inventor copied animal behavior",
+      "To compare its efficiency in movement with that of humpback whales",
+      "To explain how a structure found in plants inspired an invention",
+      "To show the close bond between scientists and animals"
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "What point does the speaker make about termite mounds?",
+    "choices": [
+      "The temperature inside of them does not change much.",
+      "Termites sometimes build them near human-made structures.",
+      "Building them takes a lot of energy.",
+      "They are created mostly from plant material."
+    ]
+  },
+  {
+    "audio": "module2-audio/모듈2_Lecture.mp3",
+    "title": "Listen to part of a lecture",
+    "prompt": "What does the speaker imply about wind turbine blades that are being developed?",
+    "choices": [
+      "The noise they create can be harmful to whales.",
+      "They can be easily installed on buildings.",
+      "They can be efficiently constructed from renewable materials.",
+      "They are very similar to some whales' flippers in shape."
+    ]
+  }
+];
+let current = 0;
+let currentPage = 0;
+let activeModule = 1;
+let questions = module1Questions;
+let answers = Array(questions.length).fill(null);
+let answerKey = ['B', 'B', 'D', 'A', 'A', 'A', 'A', 'D', 'C', 'C', 'C', 'B', 'C', 'A', 'B', 'D', 'A', 'B'];
+const answerKeys = {
+  1: ['B', 'B', 'D', 'A', 'A', 'A', 'A', 'D', 'C', 'C', 'C', 'B', 'C', 'A', 'B', 'D', 'A', 'B'],
+  2: ['B', 'C', 'C', 'A', 'C', 'B', 'A', 'C', 'B', 'A', 'D', 'A', 'D', 'C', 'A', 'D']
+};
+const answerIndex = { A: 0, B: 1, C: 2, D: 3 };
+let started = false;
+let responseSeconds = 20;
+let responseTimer = null;
+let timeHidden = false;
+
+const listeningGroups = [
+  { before: 8, audio: 'module1-audio/모듈1-Conv.1.mp3', title: 'Listen to a conversation' },
+  { before: 10, audio: 'module1-audio/모듈1-Conv.2.mp3', title: 'Listen to a conversation' },
+  { before: 12, audio: 'module1-audio/모듈1-Ann.1.mp3', title: 'Listen to an announcement' },
+  { before: 14, audio: 'module1-audio/모듈1-Lecture.mp3', title: 'Listen to part of a lecture' }
+];
+
+const module2ListeningGroups = [
+  { before: 8, audio: 'module2-audio/모듈2_Conv1..mp3', title: 'Listen to a conversation' },
+  { before: 10, audio: 'module2-audio/모듈2_Ann..mp3', title: 'Listen to an announcement' },
+  { before: 12, audio: 'module2-audio/모듈2_Lecture.mp3', title: 'Listen to part of a lecture' }
+];
+
+let pages = [];
+
+function buildPages() {
+  const groups = activeModule === 1 ? listeningGroups : module2ListeningGroups;
+  pages = [];
+  questions.forEach((question, index) => {
+    const group = groups.find(item => item.before === index);
+    if (group) pages.push({ type: 'listen', ...group });
+    pages.push({ type: 'question', questionIndex: index });
+  });
+}
+
+buildPages();
+
+const homeScreen = document.getElementById('homeScreen');
+const testScreen = document.getElementById('testScreen');
+const reviewScreen = document.getElementById('reviewScreen');
+const qMeta = document.getElementById('qMeta');
+const titleEl = document.getElementById('contentTitle');
+const promptEl = document.getElementById('prompt');
+const choicesEl = document.getElementById('choices');
+const audioEl = document.getElementById('audio');
+const audioPanel = document.querySelector('.audioPanel');
+const questionLayout = document.querySelector('.questionLayout');
+const timerText = document.getElementById('timerText');
+const hideTime = document.getElementById('hideTime');
+
+function show(screen) {
+  [homeScreen, testScreen, reviewScreen].forEach(el => el.classList.remove('active'));
+  screen.classList.add('active');
+}
+
+function formatTime(total) {
+  const h = String(Math.floor(total / 3600)).padStart(2, '0');
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const s = String(total % 60).padStart(2, '0');
+  return h + ':' + m + ':' + s;
+}
+
+function updateTimerDisplay() {
+  timerText.textContent = timeHidden ? '--:--:--' : formatTime(responseSeconds);
+}
+
+function resetResponseTimer() {
+  if (responseTimer) {
+    clearInterval(responseTimer);
+    responseTimer = null;
+  }
+  responseSeconds = 20;
+  updateTimerDisplay();
+}
+
+function startResponseTimer() {
+  if (responseTimer) return;
+  updateTimerDisplay();
+  responseTimer = setInterval(() => {
+    responseSeconds = Math.max(0, responseSeconds - 1);
+    updateTimerDisplay();
+    if (responseSeconds <= 0) {
+      clearInterval(responseTimer);
+      responseTimer = null;
+      nextQuestion();
+    }
+  }, 1000);
+}
+
+function renderListenPage(page) {
+  resetResponseTimer();
+  current = page.before;
+  questionLayout.classList.add('listenOnly');
+  questionLayout.classList.remove('questionOnly');
+  qMeta.textContent = 'Listening';
+  titleEl.textContent = page.title;
+  promptEl.textContent = '';
+  promptEl.style.display = 'none';
+  audioPanel.style.display = 'flex';
+  audioEl.src = encodeURI(page.audio);
+  choicesEl.innerHTML = '';
+}
+
+function renderQuestionPage(page) {
+  resetResponseTimer();
+  current = page.questionIndex;
+  const q = questions[current];
+  const hasAudioOnQuestionPage = current < 8;
+  questionLayout.classList.remove('listenOnly');
+  questionLayout.classList.toggle('questionOnly', !hasAudioOnQuestionPage);
+  qMeta.textContent = 'Question ' + (current + 1) + ' of ' + questions.length;
+  titleEl.textContent = hasAudioOnQuestionPage ? q.title : 'Choose the best answer';
+  promptEl.textContent = q.prompt || '';
+  promptEl.style.display = q.prompt ? 'block' : 'none';
+  audioPanel.style.display = hasAudioOnQuestionPage ? 'flex' : 'none';
+  audioEl.src = hasAudioOnQuestionPage ? encodeURI(q.audio) : '';
+  choicesEl.innerHTML = '';
+  q.choices.forEach((choice, index) => {
+    const id = 'q' + current + '_' + index;
+    const label = document.createElement('label');
+    label.className = 'choice';
+    label.innerHTML = '<input type="radio" name="answer" id="' + id + '" value="' + index + '">' + '<span>' + choice + '</span>';
+    const input = label.querySelector('input');
+    input.checked = answers[current] === index;
+    input.addEventListener('change', () => { answers[current] = index; });
+    choicesEl.appendChild(label);
+  });
+  if (!hasAudioOnQuestionPage) startResponseTimer();
+}
+
+function renderPage() {
+  const page = pages[currentPage];
+  if (page.type === 'listen') {
+    renderListenPage(page);
+  } else {
+    renderQuestionPage(page);
+  }
+}
+
+function startModule(moduleNumber = activeModule) {
+  activeModule = Number(moduleNumber);
+  questions = activeModule === 1 ? module1Questions : module2Questions;
+  answerKey = answerKeys[activeModule];
+  answers = Array(questions.length).fill(null);
+  buildPages();
+  started = true;
+  current = 0;
+  currentPage = 0;
+  show(testScreen);
+  renderPage();
+}
+
+function nextQuestion() {
+  if (!started) { startModule(); return; }
+  if (reviewScreen.classList.contains('active')) return;
+  if (currentPage < pages.length - 1) {
+    currentPage += 1;
+    renderPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showReview();
+  }
+}
+
+function showReview() {
+  show(reviewScreen);
+  if (responseTimer) {
+    clearInterval(responseTimer);
+    responseTimer = null;
+  }
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  questions.forEach((q, i) => {
+    const pickedLetter = answers[i] === null ? '미선택' : String.fromCharCode(65 + answers[i]);
+    const picked = answers[i] === null ? '미선택' : pickedLetter + '. ' + q.choices[answers[i]];
+    const correctLetter = answerKey[i] || '-';
+    const correctChoice = q.choices[answerIndex[correctLetter]] || '';
+    const correct = correctLetter + (correctChoice ? '. ' + correctChoice : '');
+    const isCorrect = pickedLetter === correctLetter;
+    const row = document.createElement('div');
+    row.className = 'reviewRow ' + (isCorrect ? 'correct' : 'wrong');
+    row.innerHTML = '<strong>Q' + (i + 1) + '</strong><span>' + (q.prompt || q.title) + '</span><span class="picked">내 답: ' + picked + '</span><span class="correctAnswer">정답: ' + correct + '</span><span class="result">' + (isCorrect ? '정답' : '확인') + '</span>';
+    list.appendChild(row);
+  });
+}
+
+document.querySelectorAll('.startBtn').forEach(button => {
+  button.addEventListener('click', () => startModule(button.dataset.module));
+});
+document.getElementById('topNext').addEventListener('click', nextQuestion);
+document.getElementById('bottomNext').addEventListener('click', nextQuestion);
+audioEl.addEventListener('ended', startResponseTimer);
+hideTime.addEventListener('click', () => {
+  timeHidden = !timeHidden;
+  updateTimerDisplay();
+  hideTime.textContent = timeHidden ? 'Show Time' : 'Hide Time';
+});
+</script>
+</body>
+</html>
